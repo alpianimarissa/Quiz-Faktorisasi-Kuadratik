@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interaktif 40 Soal: Faktorisasi Bentuk Kuadratik - Kelas 7 SMP</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Font: Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX CSS & JS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        /* Custom scrollbar for question palette */
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between" x-data="quizApp()" x-init="initQuiz()">
+
+    <!-- Header Navbar -->
+    <header class="bg-gradient-to-r from-indigo-700 via-purple-700 to-sky-700 text-white shadow-xl sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white/20 p-2.5 rounded-2xl backdrop-blur-md">
+                    <span class="text-2xl">🧩</span>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold tracking-tight">Quiz Faktorisasi Bentuk Kuadratik</h1>
+                    <p class="text-xs text-indigo-100">40 Soal Tantangan Aljabar • SMP Kelas 7</p>
+                </div>
+            </div>
+
+            <!-- Status & Score Badges -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Offline / Auto-save Indicator -->
+                <div class="hidden md:flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-300/30 px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-100">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Progres Tersimpan Otomatis</span>
+                </div>
+
+                <!-- Answered Counter -->
+                <div class="bg-black/25 px-3 py-1.5 rounded-xl backdrop-blur-sm text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <span>📝 Terjawab:</span>
+                    <span class="text-amber-300" x-text="answeredCount + '/40'"></span>
+                </div>
+
+                <!-- Live Score -->
+                <div class="bg-white text-indigo-900 px-3.5 py-1.5 rounded-xl shadow font-extrabold text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>🏆 Nilai:</span>
+                    <span class="text-indigo-600" x-text="Math.round((correctCount / 40) * 100)"></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Quiz Workspace -->
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full" id="katex-container">
+        
+        <!-- Progress Bar -->
+        <div class="mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+            <div class="flex justify-between items-center text-xs font-bold text-slate-600 mb-2">
+                <span>Progres Pengerjaan Quiz</span>
+                <div class="flex items-center gap-3">
+                    <span class="text-emerald-600">✓ Benar: <span x-text="correctCount"></span></span>
+                    <span class="text-rose-600">✗ Salah: <span x-text="wrongCount"></span></span>
+                    <span class="text-indigo-600" x-text="Math.round((answeredCount / 40) * 100) + '%'"></span>
+                </div>
+            </div>
+            <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden flex">
+                <div class="bg-emerald-500 h-full transition-all duration-300" :style="'width: ' + ((correctCount / 40) * 100) + '%'"></div>
+                <div class="bg-rose-500 h-full transition-all duration-300" :style="'width: ' + ((wrongCount / 40) * 100) + '%'"></div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- LEFT / MAIN: Active Question Card (8 cols on lg) -->
+            <div class="lg:col-span-8 space-y-5">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-100 space-y-6">
+                    
+                    <!-- Question Header -->
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-4">
+                        <div class="flex items-center gap-2.5">
+                            <span class="bg-indigo-600 text-white font-extrabold text-sm px-3.5 py-1.5 rounded-xl shadow-sm" x-text="'Soal No. ' + (currentIndex + 1)"></span>
+                            <span class="bg-purple-100 text-purple-800 font-bold text-xs px-3 py-1 rounded-full" x-text="currentQuestion.category"></span>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-400" x-text="'Dari 40 Soal'"></span>
+                    </div>
+
+                    <!-- Question Text -->
+                    <div class="space-y-3">
+                        <p class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed" x-html="currentQuestion.question"></p>
+                    </div>
+
+                    <!-- Options List -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+                        <template x-for="(opt, oIdx) in currentQuestion.options" :key="oIdx">
+                            <button 
+                                @click="selectAnswer(oIdx)"
+                                :disabled="isCurrentAnswered"
+                                :class="{
+                                    'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold ring-2 ring-emerald-200': isCurrentAnswered && oIdx === currentQuestion.correct,
+                                    'bg-rose-50 border-rose-500 text-rose-950 font-bold ring-2 ring-rose-200': isCurrentAnswered && userAnswers[currentQuestion.id] === oIdx && oIdx !== currentQuestion.correct,
+                                    'bg-white border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/60 text-slate-700 hover:shadow-md': !isCurrentAnswered,
+                                    'opacity-55 cursor-not-allowed bg-slate-50 border-slate-200': isCurrentAnswered && oIdx !== currentQuestion.correct && userAnswers[currentQuestion.id] !== oIdx
+                                }"
+                                class="p-4 rounded-2xl border-2 text-left text-sm sm:text-base transition-all duration-200 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <span 
+                                        :class="{
+                                            'bg-emerald-600 text-white': isCurrentAnswered && oIdx === currentQuestion.correct,
+                                            'bg-rose-600 text-white': isCurrentAnswered && userAnswers[currentQuestion.id] === oIdx && oIdx !== currentQuestion.correct,
+                                            'bg-slate-100 text-slate-700': !isCurrentAnswered || (oIdx !== currentQuestion.correct && userAnswers[currentQuestion.id] !== oIdx)
+                                        }"
+                                        class="w-8 h-8 rounded-xl font-extrabold text-xs flex items-center justify-center shrink-0 transition-colors" 
+                                        x-text="['A','B','C','D'][oIdx]">
+                                    </span>
+                                    <span x-html="opt"></span>
+                                </div>
+                                <span x-show="isCurrentAnswered && oIdx === currentQuestion.correct" class="text-emerald-600 font-extrabold text-lg shrink-0">✓</span>
+                                <span x-show="isCurrentAnswered && userAnswers[currentQuestion.id] === oIdx && oIdx !== currentQuestion.correct" class="text-rose-600 font-extrabold text-lg shrink-0">✗</span>
+                            </button>
+                        </template>
+                    </div>
+
+                    <!-- Instant Feedback Box -->
+                    <div x-show="isCurrentAnswered" x-transition.duration.250ms
+                        :class="userAnswers[currentQuestion.id] === currentQuestion.correct ? 'bg-emerald-50/90 border-emerald-200 text-emerald-950' : 'bg-rose-50/90 border-rose-200 text-rose-950'"
+                        class="p-5 rounded-2xl border-2 space-y-2">
+                        <div class="flex items-center gap-2 font-extrabold text-sm sm:text-base">
+                            <span x-text="userAnswers[currentQuestion.id] === currentQuestion.correct ? '🎉 Tepat Sekali! Jawabanmu Benar!' : '❌ Kurang Tepat! Jawaban yang Benar adalah ' + ['A','B','C','D'][currentQuestion.correct]"></span>
+                        </div>
+                        <div class="text-xs sm:text-sm leading-relaxed pt-1 border-t border-black/10 space-y-1" x-html="currentQuestion.explanation"></div>
+                    </div>
+
+                    <!-- Prev / Next Navigation Buttons -->
+                    <div class="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-slate-100">
+                        <button 
+                            @click="prevQuestion()" 
+                            :disabled="currentIndex === 0"
+                            :class="currentIndex === 0 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-200'"
+                            class="bg-slate-100 text-slate-700 font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center gap-2">
+                            <span>← Sebelumnya</span>
+                        </button>
+
+                        <button 
+                            x-show="answeredCount === 40"
+                            @click="showSummaryModal = true"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition flex items-center gap-2">
+                            <span>🏆 Lihat Rapor Akhir</span>
+                        </button>
+
+                        <button 
+                            @click="nextQuestion()" 
+                            :disabled="currentIndex === questions.length - 1"
+                            :class="currentIndex === questions.length - 1 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-indigo-700'"
+                            class="bg-indigo-600 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-2">
+                            <span>Selanjutnya →</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Navigation Grid & Controls (4 cols on lg) -->
+            <div class="lg:col-span-4 space-y-5">
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-xl border border-indigo-100 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h2 class="font-extrabold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                            <span>🧭</span> Navigasi Soal (1–40)
+                        </h2>
+                        <span class="text-[11px] font-semibold text-slate-400">Klik nomor</span>
+                    </div>
+
+                    <!-- Legend -->
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded bg-indigo-600 inline-block"></span>
+                            <span>Aktif</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span>
+                            <span>Benar</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded bg-rose-500 inline-block"></span>
+                            <span>Salah</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded bg-slate-200 inline-block"></span>
+                            <span>Belum</span>
+                        </div>
+                    </div>
+
+                    <!-- 40-Question Grid -->
+                    <div class="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-5 gap-2 max-h-80 overflow-y-auto custom-scroll p-1">
+                        <template x-for="(q, idx) in questions" :key="q.id">
+                            <button 
+                                @click="goToQuestion(idx)"
+                                :class="{
+                                    'ring-2 ring-indigo-600 ring-offset-2 font-extrabold scale-105': currentIndex === idx,
+                                    'bg-emerald-500 text-white border-emerald-600': userAnswers[q.id] !== undefined && userAnswers[q.id] === q.correct,
+                                    'bg-rose-500 text-white border-rose-600': userAnswers[q.id] !== undefined && userAnswers[q.id] !== q.correct,
+                                    'bg-indigo-100 text-indigo-900 border-indigo-300': userAnswers[q.id] === undefined && currentIndex === idx,
+                                    'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200': userAnswers[q.id] === undefined && currentIndex !== idx
+                                }"
+                                class="h-10 rounded-xl border text-xs font-bold transition-all flex items-center justify-center"
+                                x-text="idx + 1">
+                            </button>
+                        </template>
+                    </div>
+
+                    <!-- Quick Jump to First Unanswered & Reset -->
+                    <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                        <button 
+                            x-show="answeredCount < 40"
+                            @click="jumpToUnanswered()"
+                            class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                            <span>⚡ Ke Soal Belum Dijawab</span>
+                        </button>
+
+                        <button 
+                            @click="showSummaryModal = true"
+                            class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow transition flex items-center justify-center gap-2">
+                            <span>📊 Rekap Nilai & Evaluasi</span>
+                        </button>
+
+                        <button 
+                            @click="confirmResetModal = true"
+                            class="w-full bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold py-2 px-4 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                            <span>🔄 Reset Semua Jawaban</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Summary / Evaluation Modal -->
+    <div x-show="showSummaryModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" x-transition.opacity>
+        <div @click.away="showSummaryModal = false" class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-indigo-100 space-y-5 text-center">
+            <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center text-3xl mx-auto">🏆</div>
+            <div>
+                <h3 class="text-2xl font-extrabold text-slate-800">Rapor Hasil Quiz</h3>
+                <p class="text-xs text-slate-500 mt-1">Faktorisasi Bentuk Kuadratik (40 Soal)</p>
+            </div>
+
+            <div class="bg-gradient-to-br from-indigo-600 to-purple-700 text-white p-5 rounded-2xl shadow-inner">
+                <span class="text-xs uppercase tracking-wider text-indigo-200 font-bold">Skor Akhir Kamu</span>
+                <div class="text-5xl font-extrabold my-1" x-text="Math.round((correctCount / 40) * 100)"></div>
+                <p class="text-xs text-indigo-100" x-text="getGradeMessage()"></p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-xs font-bold">
+                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-xl">
+                    <span class="block text-lg font-extrabold" x-text="correctCount"></span>
+                    <span>Benar</span>
+                </div>
+                <div class="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl">
+                    <span class="block text-lg font-extrabold" x-text="wrongCount"></span>
+                    <span>Salah</span>
+                </div>
+                <div class="bg-slate-100 border border-slate-200 text-slate-700 p-3 rounded-xl">
+                    <span class="block text-lg font-extrabold" x-text="40 - answeredCount"></span>
+                    <span>Kosong</span>
+                </div>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button @click="showSummaryModal = false" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 rounded-xl text-xs sm:text-sm transition">
+                    Tutup
+                </button>
+                <button @click="showSummaryModal = false; confirmResetModal = true" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-xs sm:text-sm shadow transition">
+                    Ulangi Quiz
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Reset Modal (No browser confirm()) -->
+    <div x-show="confirmResetModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" x-transition.opacity>
+        <div @click.away="confirmResetModal = false" class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-rose-100 space-y-4 text-center">
+            <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center text-2xl mx-auto">⚠️</div>
+            <h3 class="text-lg font-extrabold text-slate-800">Ulangi Quiz dari Awal?</h3>
+            <p class="text-xs sm:text-sm text-slate-600">Semua riwayat jawabanmu pada 40 soal ini akan dihapus dan skor kembali ke 0.</p>
+            <div class="flex gap-3 pt-2">
+                <button @click="confirmResetModal = false" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+                    Batal
+                </button>
+                <button @click="resetAllProgress()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow transition">
+                    Ya, Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 text-center text-slate-400 text-xs mt-10">
+        <p>✨ Quiz Interaktif Matematika SMP Kelas 7 • Faktorisasi Bentuk Kuadratik (40 Soal) ✨</p>
+    </footer>
+
+    <!-- Application Script -->
+    <script>
+        function quizApp() {
+            return {
+                storageKey: 'quiz_faktorisasi_trinomial_v2',
+                currentIndex: 0,
+                userAnswers: {},
+                showSummaryModal: false,
+                confirmResetModal: false,
+
+                // 40 Soal Langsung Bentuk Trinomial ax^2 + bx + c (a = 1 dan a > 1)
+                // Distribusi kunci tetap acak & seimbang (A=10, B=10, C=10, D=10):
+                // 1:C(2), 2:A(0), 3:D(3), 4:B(1), 5:D(3), 6:B(1), 7:A(0), 8:C(2), 9:B(1), 10:D(3)
+                // 11:A(0), 12:C(2), 13:D(3), 14:B(1), 15:A(0), 16:C(2), 17:B(1), 18:D(3), 19:C(2), 20:A(0)
+                // 21:B(1), 22:D(3), 23:A(0), 24:C(2), 25:D(3), 26:A(0), 27:B(1), 28:C(2), 29:A(0), 30:D(3)
+                // 31:C(2), 32:B(1), 33:D(3), 34:A(0), 35:B(1), 36:C(2), 37:A(0), 38:D(3), 39:B(1), 40:C(2)
+                questions: [
+                    {
+                        id: 1,
+                        category: 'Bentuk x² + bx + c (a = 1)',
+                        question: 'Faktorkanlah bentuk kuadratik berikut: \\(x^2 + 6x + 8\\)',
+                        options: ['\\((x + 1)(x + 8)\\)', '\\((x + 3)(x + 3)\\)', '\\((x + 2)(x + 4)\\)', '\\((x - 2)(x - 4)\\)'],
+                        correct: 2,
+                        explanation: 'Cari dua bilangan yang hasil kalinya \\(8\\) dan jumlahnya \\(6\\), yaitu \\(2\\) dan \\(4\\) (\\(2 \\times 4 = 8\\), \\(2 + 4 = 6\\)).<br>Jadi faktornya adalah \\((x + 2)(x + 4)\\).'
+                    },
+                    {
+                        id: 2,
+                        category: 'Bentuk x² + bx + c (a = 1)',
+                        question: 'Hasil pemfaktoran dari \\(x^2 + 7x + 10\\) adalah...',
+                        options: ['\\((x + 2)(x + 5)\\)', '\\((x + 1)(x + 10)\\)', '\\((x - 2)(x - 5)\\)', '\\((x + 3)(x + 4)\\)'],
+                        correct: 0,
+                        explanation: 'Pasangan faktor dari \\(10\\) yang jumlahnya \\(7\\) adalah \\(2\\) dan \\(5\\).<br>Maka \\(x^2 + 7x + 10 = (x + 2)(x + 5)\\).'
+                    },
+                    {
+                        id: 3,
+                        category: 'Bentuk x² + bx + c (a = 1)',
+                        question: 'Bentuk faktorisasi dari \\(x^2 + 9x + 14\\) adalah...',
+                        options: ['\\((x + 1)(x + 14)\\)', '\\((x - 2)(x - 7)\\)', '\\((x + 4)(x + 5)\\)', '\\((x + 2)(x + 7)\\)'],
+                        correct: 3,
+                        explanation: 'Dua bilangan yang dikalikan menjadi \\(14\\) dan dijumlahkan menjadi \\(9\\) adalah \\(2\\) dan \\(7\\).<br>Hasilnya: \\((x + 2)(x + 7)\\).'
+                    },
+                    {
+                        id: 4,
+                        category: 'Bentuk x² + bx + c (a = 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(x^2 + 10x + 21\\)',
+                        options: ['\\((x + 1)(x + 21)\\)', '\\((x + 3)(x + 7)\\)', '\\((x - 3)(x - 7)\\)', '\\((x + 4)(x + 6)\\)'],
+                        correct: 1,
+                        explanation: 'Faktor dari \\(21\\) yang jumlahnya \\(10\\) adalah \\(3\\) dan \\(7\\).<br>Sehingga \\(x^2 + 10x + 21 = (x + 3)(x + 7)\\).'
+                    },
+                    {
+                        id: 5,
+                        category: 'Bentuk x² + bx + c (a = 1)',
+                        question: 'Hasil pemfaktoran dari \\(x^2 + 11x + 24\\) adalah...',
+                        options: ['\\((x + 4)(x + 6)\\)', '\\((x + 2)(x + 12)\\)', '\\((x + 1)(x + 24)\\)', '\\((x + 3)(x + 8)\\)'],
+                        correct: 3,
+                        explanation: 'Cari pasangan faktor dari \\(24\\) yang jumlahnya \\(11\\): \\(3 \\times 8 = 24\\) dan \\(3 + 8 = 11\\).<br>Faktornya adalah \\((x + 3)(x + 8)\\).'
+                    },
+                    {
+                        id: 6,
+                        category: 'Bentuk x² + bx + c (a = 1)',
+                        question: 'Faktorkanlah bentuk aljabar: \\(x^2 + 12x + 35\\)',
+                        options: ['\\((x + 1)(x + 35)\\)', '\\((x + 5)(x + 7)\\)', '\\((x - 5)(x - 7)\\)', '\\((x + 6)(x + 6)\\)'],
+                        correct: 1,
+                        explanation: 'Dua bilangan yang hasil kalinya \\(35\\) dan jumlahnya \\(12\\) adalah \\(5\\) dan \\(7\\).<br>Jadi \\(x^2 + 12x + 35 = (x + 5)(x + 7)\\).'
+                    },
+                    {
+                        id: 7,
+                        category: 'Bentuk x² + bx + c (a = 1)',
+                        question: 'Bentuk faktor dari \\(x^2 + 13x + 36\\) adalah...',
+                        options: ['\\((x + 4)(x + 9)\\)', '\\((x + 6)(x + 6)\\)', '\\((x + 3)(x + 12)\\)', '\\((x + 2)(x + 18)\\)'],
+                        correct: 0,
+                        explanation: 'Karena \\(4 \\times 9 = 36\\) dan \\(4 + 9 = 13\\), maka faktornya adalah \\((x + 4)(x + 9)\\).'
+                    },
+                    {
+                        id: 8,
+                        category: 'Bentuk x² + bx + c (a = 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(x^2 + 14x + 48\\)',
+                        options: ['\\((x + 4)(x + 12)\\)', '\\((x + 3)(x + 16)\\)', '\\((x + 6)(x + 8)\\)', '\\((x + 2)(x + 24)\\)'],
+                        correct: 2,
+                        explanation: 'Dua bilangan yang dikali \\(= 48\\) dan dijumlah \\(= 14\\) adalah \\(6\\) dan \\(8\\).<br>Maka faktornya \\((x + 6)(x + 8)\\).'
+                    },
+                    {
+                        id: 9,
+                        category: 'Bentuk x² - bx + c (a = 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(x^2 - 8x + 15\\)',
+                        options: ['\\((x + 3)(x + 5)\\)', '\\((x - 3)(x - 5)\\)', '\\((x - 3)(x + 5)\\)', '\\((x + 3)(x - 5)\\)'],
+                        correct: 1,
+                        explanation: 'Hasil kali \\(+15\\) dan jumlah \\(-8\\), maka kedua bilangan negatif: \\(-3\\) dan \\(-5\\).<br>Faktornya: \\((x - 3)(x - 5)\\).'
+                    },
+                    {
+                        id: 10,
+                        category: 'Bentuk x² - bx + c (a = 1)',
+                        question: 'Bentuk faktor dari \\(x^2 - 9x + 18\\) adalah...',
+                        options: ['\\((x - 2)(x - 9)\\)', '\\((x + 3)(x + 6)\\)', '\\((x - 1)(x - 18)\\)', '\\((x - 3)(x - 6)\\)'],
+                        correct: 3,
+                        explanation: 'Dua bilangan yang hasil kalinya \\(18\\) dan jumlahnya \\(-9\\) adalah \\(-3\\) dan \\(-6\\).<br>Jadi \\(x^2 - 9x + 18 = (x - 3)(x - 6)\\).'
+                    },
+                    {
+                        id: 11,
+                        category: 'Bentuk x² - bx + c (a = 1)',
+                        question: 'Hasil pemfaktoran dari \\(x^2 - 11x + 28\\) adalah...',
+                        options: ['\\((x - 4)(x - 7)\\)', '\\((x - 2)(x - 14)\\)', '\\((x + 4)(x + 7)\\)', '\\((x - 4)(x + 7)\\)'],
+                        correct: 0,
+                        explanation: 'Bilangan yang dikalikan \\(= +28\\) dan dijumlahkan \\(= -11\\) adalah \\(-4\\) dan \\(-7\\).<br>Maka faktornya \\((x - 4)(x - 7)\\).'
+                    },
+                    {
+                        id: 12,
+                        category: 'Bentuk x² - bx + c (a = 1)',
+                        question: 'Faktorkanlah bentuk: \\(x^2 - 12x + 32\\)',
+                        options: ['\\((x - 2)(x - 16)\\)', '\\((x + 4)(x + 8)\\)', '\\((x - 4)(x - 8)\\)', '\\((x - 4)(x + 8)\\)'],
+                        correct: 2,
+                        explanation: 'Karena \\((-4) \\times (-8) = 32\\) dan \\((-4) + (-8) = -12\\), maka faktornya adalah \\((x - 4)(x - 8)\\).'
+                    },
+                    {
+                        id: 13,
+                        category: 'Bentuk x² - bx + c (a = 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(x^2 - 13x + 40\\)',
+                        options: ['\\((x - 4)(x - 10)\\)', '\\((x + 5)(x + 8)\\)', '\\((x - 2)(x - 20)\\)', '\\((x - 5)(x - 8)\\)'],
+                        correct: 3,
+                        explanation: 'Dua bilangan negatif yang dikalikan \\(= +40\\) dan dijumlahkan \\(= -13\\) adalah \\(-5\\) dan \\(-8\\).<br>Hasilnya: \\((x - 5)(x - 8)\\).'
+                    },
+                    {
+                        id: 14,
+                        category: 'Bentuk x² - bx + c (a = 1)',
+                        question: 'Bentuk faktor dari \\(x^2 - 10x + 25\\) adalah...',
+                        options: ['\\((x + 5)(x + 5)\\)', '\\((x - 5)(x - 5)\\)', '\\((x + 5)(x - 5)\\)', '\\((x - 25)(x - 1)\\)'],
+                        correct: 1,
+                        explanation: 'Bilangan yang dikali \\(= +25\\) dan dijumlah \\(= -10\\) adalah \\(-5\\) dan \\(-5\\).<br>Maka faktornya \\((x - 5)(x - 5)\\).'
+                    },
+                    {
+                        id: 15,
+                        category: 'Bentuk x² ± bx - c (a = 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(x^2 + 3x - 18\\)',
+                        options: ['\\((x + 6)(x - 3)\\)', '\\((x - 6)(x + 3)\\)', '\\((x + 9)(x - 2)\\)', '\\((x - 9)(x + 2)\\)'],
+                        correct: 0,
+                        explanation: 'Hasil kali \\(-18\\) dan jumlah \\(+3\\). Angka yang memenuhi adalah \\(+6\\) dan \\(-3\\).<br>Maka faktornya \\((x + 6)(x - 3)\\).'
+                    },
+                    {
+                        id: 16,
+                        category: 'Bentuk x² ± bx - c (a = 1)',
+                        question: 'Bentuk faktorisasi dari \\(x^2 - 4x - 12\\) adalah...',
+                        options: ['\\((x + 6)(x - 2)\\)', '\\((x - 4)(x + 3)\\)', '\\((x - 6)(x + 2)\\)', '\\((x - 3)(x + 4)\\)'],
+                        correct: 2,
+                        explanation: 'Cari dua bilangan yang hasil kalinya \\(-12\\) dan jumlahnya \\(-4\\), yaitu \\(-6\\) dan \\(+2\\).<br>Hasilnya: \\((x - 6)(x + 2)\\).'
+                    },
+                    {
+                        id: 17,
+                        category: 'Bentuk x² ± bx - c (a = 1)',
+                        question: 'Hasil pemfaktoran dari \\(x^2 + x - 20\\) adalah...',
+                        options: ['\\((x - 5)(x + 4)\\)', '\\((x + 5)(x - 4)\\)', '\\((x + 10)(x - 2)\\)', '\\((x - 10)(x + 2)\\)'],
+                        correct: 1,
+                        explanation: 'Koefisien \\(x\\) adalah \\(+1\\) dan konstanta \\(-20\\). Angka yang cocok: \\(+5\\) dan \\(-4\\).<br>Faktornya: \\((x + 5)(x - 4)\\).'
+                    },
+                    {
+                        id: 18,
+                        category: 'Bentuk x² ± bx - c (a = 1)',
+                        question: 'Faktorkanlah bentuk aljabar: \\(x^2 - 2x - 24\\)',
+                        options: ['\\((x + 6)(x - 4)\\)', '\\((x - 8)(x + 3)\\)', '\\((x + 8)(x - 3)\\)', '\\((x - 6)(x + 4)\\)'],
+                        correct: 3,
+                        explanation: 'Hasil kali \\(-24\\) dan jumlah \\(-2\\) dipenuhi oleh \\(-6\\) dan \\(+4\\).<br>Sehingga \\(x^2 - 2x - 24 = (x - 6)(x + 4)\\).'
+                    },
+                    {
+                        id: 19,
+                        category: 'Bentuk x² ± bx - c (a = 1)',
+                        question: 'Bentuk faktor dari \\(x^2 + 5x - 14\\) adalah...',
+                        options: ['\\((x - 7)(x + 2)\\)', '\\((x + 14)(x - 1)\\)', '\\((x + 7)(x - 2)\\)', '\\((x - 7)(x - 2)\\)'],
+                        correct: 2,
+                        explanation: 'Dua angka dengan hasil kali \\(-14\\) dan jumlah \\(+5\\) adalah \\(+7\\) dan \\(-2\\).<br>Maka faktornya \\((x + 7)(x - 2)\\).'
+                    },
+                    {
+                        id: 20,
+                        category: 'Bentuk x² ± bx - c (a = 1)',
+                        question: 'Faktorkanlah bentuk: \\(x^2 - 6x - 16\\)',
+                        options: ['\\((x - 8)(x + 2)\\)', '\\((x + 8)(x - 2)\\)', '\\((x - 4)(x + 4)\\)', '\\((x - 16)(x + 1)\\)'],
+                        correct: 0,
+                        explanation: 'Karena \\((-8) \\times 2 = -16\\) dan \\((-8) + 2 = -6\\), maka faktornya adalah \\((x - 8)(x + 2)\\).'
+                    },
+                    {
+                        id: 21,
+                        category: 'Bentuk x² ± bx - c (a = 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(x^2 + 4x - 21\\)',
+                        options: ['\\((x - 7)(x + 3)\\)', '\\((x + 7)(x - 3)\\)', '\\((x + 21)(x - 1)\\)', '\\((x - 7)(x - 3)\\)'],
+                        correct: 1,
+                        explanation: 'Dua bilangan yang hasil kalinya \\(-21\\) dan jumlahnya \\(+4\\) adalah \\(+7\\) dan \\(-3\\).<br>Hasilnya: \\((x + 7)(x - 3)\\).'
+                    },
+                    {
+                        id: 22,
+                        category: 'Bentuk x² ± bx - c (a = 1)',
+                        question: 'Bentuk faktor dari \\(x^2 - x - 30\\) adalah...',
+                        options: ['\\((x + 6)(x - 5)\\)', '\\((x - 10)(x + 3)\\)', '\\((x + 10)(x - 3)\\)', '\\((x - 6)(x + 5)\\)'],
+                        correct: 3,
+                        explanation: 'Hasil kali \\(-30\\) dan jumlah \\(-1\\) dipenuhi oleh \\(-6\\) dan \\(+5\\) (\\(-6 + 5 = -1\\)).<br>Jadi \\(x^2 - x - 30 = (x - 6)(x + 5)\\).'
+                    },
+                    {
+                        id: 23,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(2x^2 + 9x + 4\\)',
+                        options: ['\\((2x + 1)(x + 4)\\)', '\\((2x + 4)(x + 1)\\)', '\\((2x + 2)(x + 2)\\)', '\\((2x - 1)(x - 4)\\)'],
+                        correct: 0,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 2 \\times 4 = 8\\). Cari dua angka dikali \\(8\\) dan dijumlah \\(9\\) ➔ \\(8\\) dan \\(1\\).<br>2. \\(\\dfrac{(2x + 8)(2x + 1)}{2} = (x + 4)(2x + 1)\\).'
+                    },
+                    {
+                        id: 24,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Bentuk faktorisasi dari \\(2x^2 + 7x + 6\\) adalah...',
+                        options: ['\\((2x + 2)(x + 3)\\)', '\\((2x + 6)(x + 1)\\)', '\\((2x + 3)(x + 2)\\)', '\\((2x + 1)(x + 6)\\)'],
+                        correct: 2,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 2 \\times 6 = 12\\). Angka yang dikali \\(12\\) dan dijumlah \\(7\\) adalah \\(4\\) dan \\(3\\).<br>2. \\(\\dfrac{(2x + 4)(2x + 3)}{2} = (x + 2)(2x + 3)\\).'
+                    },
+                    {
+                        id: 25,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(3x^2 + 8x + 4\\)',
+                        options: ['\\((3x + 4)(x + 1)\\)', '\\((3x + 1)(x + 4)\\)', '\\((3x - 2)(x - 2)\\)', '\\((3x + 2)(x + 2)\\)'],
+                        correct: 3,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 3 \\times 4 = 12\\). Angka yang dikali \\(12\\) dan dijumlah \\(8\\) adalah \\(6\\) dan \\(2\\).<br>2. \\(\\dfrac{(3x + 6)(3x + 2)}{3} = (x + 2)(3x + 2)\\).'
+                    },
+                    {
+                        id: 26,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Hasil pemfaktoran dari \\(3x^2 + 10x + 8\\) adalah...',
+                        options: ['\\((3x + 4)(x + 2)\\)', '\\((3x + 8)(x + 1)\\)', '\\((3x + 2)(x + 4)\\)', '\\((3x + 1)(x + 8)\\)'],
+                        correct: 0,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 3 \\times 8 = 24\\). Angka yang dikali \\(24\\) dan dijumlah \\(10\\) adalah \\(6\\) dan \\(4\\).<br>2. \\(\\dfrac{(3x + 6)(3x + 4)}{3} = (x + 2)(3x + 4)\\).'
+                    },
+                    {
+                        id: 27,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Faktorkanlah bentuk aljabar: \\(2x^2 - 7x + 3\\)',
+                        options: ['\\((2x - 3)(x - 1)\\)', '\\((2x - 1)(x - 3)\\)', '\\((2x + 1)(x + 3)\\)', '\\((2x + 3)(x - 1)\\)'],
+                        correct: 1,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 2 \\times 3 = 6\\). Angka yang dikali \\(+6\\) dan dijumlah \\(-7\\) adalah \\(-6\\) dan \\(-1\\).<br>2. \\(\\dfrac{(2x - 6)(2x - 1)}{2} = (x - 3)(2x - 1)\\).'
+                    },
+                    {
+                        id: 28,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Bentuk faktor dari \\(2x^2 + x - 6\\) adalah...',
+                        options: ['\\((2x + 3)(x - 2)\\)', '\\((2x - 2)(x + 3)\\)', '\\((2x - 3)(x + 2)\\)', '\\((2x + 6)(x - 1)\\)'],
+                        correct: 2,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 2 \\times (-6) = -12\\). Angka yang dikali \\(-12\\) dan dijumlah \\(+1\\) adalah \\(+4\\) dan \\(-3\\).<br>2. \\(\\dfrac{(2x + 4)(2x - 3)}{2} = (x + 2)(2x - 3)\\).'
+                    },
+                    {
+                        id: 29,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(3x^2 - 7x + 2\\)',
+                        options: ['\\((3x - 1)(x - 2)\\)', '\\((3x - 2)(x - 1)\\)', '\\((3x + 1)(x + 2)\\)', '\\((3x - 2)(x + 1)\\)'],
+                        correct: 0,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 3 \\times 2 = 6\\). Angka yang dikali \\(+6\\) dan dijumlah \\(-7\\) adalah \\(-6\\) dan \\(-1\\).<br>2. \\(\\dfrac{(3x - 6)(3x - 1)}{3} = (x - 2)(3x - 1)\\).'
+                    },
+                    {
+                        id: 30,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Hasil pemfaktoran dari \\(4x^2 + 8x + 3\\) adalah...',
+                        options: ['\\((4x + 3)(x + 1)\\)', '\\((4x + 1)(x + 3)\\)', '\\((2x - 1)(2x - 3)\\)', '\\((2x + 1)(2x + 3)\\)'],
+                        correct: 3,
+                        explanation: '<b>Cara Pembagian (Pecah Penyebut):</b><br>1. \\(a \\times c = 4 \\times 3 = 12\\). Angka yang dikali \\(12\\) dan dijumlah \\(8\\) adalah \\(6\\) dan \\(2\\).<br>2. \\(\\dfrac{(4x + 6)(4x + 2)}{4} = \\dfrac{(4x + 6)}{2} \\times \\dfrac{(4x + 2)}{2} = (2x + 3)(2x + 1)\\).'
+                    },
+                    {
+                        id: 31,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Faktorkanlah bentuk: \\(5x^2 + 13x - 6\\)',
+                        options: ['\\((5x + 2)(x - 3)\\)', '\\((5x - 3)(x + 2)\\)', '\\((5x - 2)(x + 3)\\)', '\\((5x + 6)(x - 1)\\)'],
+                        correct: 2,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 5 \\times (-6) = -30\\). Angka yang dikali \\(-30\\) dan dijumlah \\(+13\\) adalah \\(+15\\) dan \\(-2\\).<br>2. \\(\\dfrac{(5x + 15)(5x - 2)}{5} = (x + 3)(5x - 2)\\).'
+                    },
+                    {
+                        id: 32,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Bentuk faktor dari \\(6x^2 + 7x + 2\\) adalah...',
+                        options: ['\\((6x + 1)(x + 2)\\)', '\\((2x + 1)(3x + 2)\\)', '\\((2x + 2)(3x + 1)\\)', '\\((6x + 2)(x + 1)\\)'],
+                        correct: 1,
+                        explanation: '<b>Cara Pembagian (Pecah Penyebut):</b><br>1. \\(a \\times c = 6 \\times 2 = 12\\). Angka yang dikali \\(12\\) dan dijumlah \\(7\\) adalah \\(4\\) dan \\(3\\).<br>2. \\(\\dfrac{(6x + 4)(6x + 3)}{6} = \\dfrac{(6x + 4)}{2} \\times \\dfrac{(6x + 3)}{3} = (3x + 2)(2x + 1)\\).'
+                    },
+                    {
+                        id: 33,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(2x^2 - 5x - 12\\)',
+                        options: ['\\((2x - 3)(x + 4)\\)', '\\((2x - 4)(x + 3)\\)', '\\((2x + 4)(x - 3)\\)', '\\((2x + 3)(x - 4)\\)'],
+                        correct: 3,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 2 \\times (-12) = -24\\). Angka yang dikali \\(-24\\) dan dijumlah \\(-5\\) adalah \\(-8\\) dan \\(+3\\).<br>2. \\(\\dfrac{(2x - 8)(2x + 3)}{2} = (x - 4)(2x + 3)\\).'
+                    },
+                    {
+                        id: 34,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Hasil pemfaktoran dari \\(3x^2 - 11x + 6\\) adalah...',
+                        options: ['\\((3x - 2)(x - 3)\\)', '\\((3x - 3)(x - 2)\\)', '\\((3x + 2)(x + 3)\\)', '\\((3x - 6)(x - 1)\\)'],
+                        correct: 0,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 3 \\times 6 = 18\\). Angka yang dikali \\(+18\\) dan dijumlah \\(-11\\) adalah \\(-9\\) dan \\(-2\\).<br>2. \\(\\dfrac{(3x - 9)(3x - 2)}{3} = (x - 3)(3x - 2)\\).'
+                    },
+                    {
+                        id: 35,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Faktorkanlah bentuk aljabar: \\(4x^2 - 4x - 3\\)',
+                        options: ['\\((4x - 3)(x + 1)\\)', '\\((2x - 3)(2x + 1)\\)', '\\((2x + 3)(2x - 1)\\)', '\\((4x + 1)(x - 3)\\)'],
+                        correct: 1,
+                        explanation: '<b>Cara Pembagian (Pecah Penyebut):</b><br>1. \\(a \\times c = 4 \\times (-3) = -12\\). Angka yang dikali \\(-12\\) dan dijumlah \\(-4\\) adalah \\(-6\\) dan \\(+2\\).<br>2. \\(\\dfrac{(4x - 6)(4x + 2)}{4} = \\dfrac{(4x - 6)}{2} \\times \\dfrac{(4x + 2)}{2} = (2x - 3)(2x + 1)\\).'
+                    },
+                    {
+                        id: 36,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Bentuk faktor dari \\(6x^2 - 13x + 6\\) adalah...',
+                        options: ['\\((6x - 2)(x - 3)\\)', '\\((2x + 3)(3x + 2)\\)', '\\((2x - 3)(3x - 2)\\)', '\\((6x - 3)(x - 2)\\)'],
+                        correct: 2,
+                        explanation: '<b>Cara Pembagian (Pecah Penyebut):</b><br>1. \\(a \\times c = 6 \\times 6 = 36\\). Angka yang dikali \\(+36\\) dan dijumlah \\(-13\\) adalah \\(-9\\) dan \\(-4\\).<br>2. \\(\\dfrac{(6x - 9)(6x - 4)}{6} = \\dfrac{(6x - 9)}{3} \\times \\dfrac{(6x - 4)}{2} = (2x - 3)(3x - 2)\\).'
+                    },
+                    {
+                        id: 37,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Faktorkanlah bentuk kuadratik: \\(3x^2 + 13x + 4\\)',
+                        options: ['\\((3x + 1)(x + 4)\\)', '\\((3x + 4)(x + 1)\\)', '\\((3x + 2)(x + 2)\\)', '\\((3x - 1)(x - 4)\\)'],
+                        correct: 0,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 3 \\times 4 = 12\\). Angka yang dikali \\(12\\) dan dijumlah \\(13\\) adalah \\(12\\) dan \\(1\\).<br>2. \\(\\dfrac{(3x + 12)(3x + 1)}{3} = (x + 4)(3x + 1)\\).'
+                    },
+                    {
+                        id: 38,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Hasil pemfaktoran dari \\(2x^2 + 11x + 15\\) adalah...',
+                        options: ['\\((2x + 3)(x + 5)\\)', '\\((2x + 15)(x + 1)\\)', '\\((2x - 5)(x - 3)\\)', '\\((2x + 5)(x + 3)\\)'],
+                        correct: 3,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 2 \\times 15 = 30\\). Angka yang dikali \\(30\\) dan dijumlah \\(11\\) adalah \\(6\\) dan \\(5\\).<br>2. \\(\\dfrac{(2x + 6)(2x + 5)}{2} = (x + 3)(2x + 5)\\).'
+                    },
+                    {
+                        id: 39,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Faktorkanlah bentuk: \\(5x^2 - 17x + 6\\)',
+                        options: ['\\((5x - 3)(x - 2)\\)', '\\((5x - 2)(x - 3)\\)', '\\((5x + 2)(x + 3)\\)', '\\((5x - 6)(x - 1)\\)'],
+                        correct: 1,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 5 \\times 6 = 30\\). Angka yang dikali \\(+30\\) dan dijumlah \\(-17\\) adalah \\(-15\\) dan \\(-2\\).<br>2. \\(\\dfrac{(5x - 15)(5x - 2)}{5} = (x - 3)(5x - 2)\\).'
+                    },
+                    {
+                        id: 40,
+                        category: 'Bentuk ax² + bx + c (a > 1)',
+                        question: 'Bentuk faktor dari \\(4x^2 + 11x - 3\\) adalah...',
+                        options: ['\\((2x + 3)(2x - 1)\\)', '\\((4x + 1)(x - 3)\\)', '\\((4x - 1)(x + 3)\\)', '\\((4x - 3)(x + 1)\\)'],
+                        correct: 2,
+                        explanation: '<b>Cara Pembagian:</b><br>1. \\(a \\times c = 4 \\times (-3) = -12\\). Angka yang dikali \\(-12\\) dan dijumlah \\(+11\\) adalah \\(+12\\) dan \\(-1\\).<br>2. \\(\\dfrac{(4x + 12)(4x - 1)}{4} = (x + 3)(4x - 1)\\).'
+                    }
+                ],
+
+                get currentQuestion() {
+                    return this.questions[this.currentIndex];
+                },
+
+                get isCurrentAnswered() {
+                    return this.userAnswers[this.currentQuestion.id] !== undefined;
+                },
+
+                get answeredCount() {
+                    return Object.keys(this.userAnswers).length;
+                },
+
+                get correctCount() {
+                    let count = 0;
+                    for (const q of this.questions) {
+                        if (this.userAnswers[q.id] !== undefined && this.userAnswers[q.id] === q.correct) {
+                            count++;
+                        }
+                    }
+                    return count;
+                },
+
+                get wrongCount() {
+                    return this.answeredCount - this.correctCount;
+                },
+
+                initQuiz() {
+                    // Load saved progress so answers persist on reload or offline
+                    this.loadProgress();
+                    this.renderKaTeX();
+
+                    // Save before unload as extra safeguard
+                    window.addEventListener('beforeunload', () => {
+                        this.saveProgress();
+                    });
+                },
+
+                loadProgress() {
+                    try {
+                        const raw = window.localStorage.getItem(this.storageKey);
+                        if (raw) {
+                            const parsed = JSON.parse(raw);
+                            if (parsed && typeof parsed === 'object') {
+                                if (parsed.userAnswers && typeof parsed.userAnswers === 'object') {
+                                    this.userAnswers = parsed.userAnswers;
+                                }
+                                if (typeof parsed.currentIndex === 'number' && parsed.currentIndex >= 0 && parsed.currentIndex < this.questions.length) {
+                                    this.currentIndex = parsed.currentIndex;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        // Fallback silently if storage is restricted
+                    }
+                },
+
+                saveProgress() {
+                    try {
+                        const payload = {
+                            userAnswers: this.userAnswers,
+                            currentIndex: this.currentIndex,
+                            updatedAt: Date.now()
+                        };
+                        window.localStorage.setItem(this.storageKey, JSON.stringify(payload));
+                    } catch (e) {
+                        // Ignore storage quota/restriction errors
+                    }
+                },
+
+                selectAnswer(optionIndex) {
+                    const qId = this.currentQuestion.id;
+                    if (this.userAnswers[qId] !== undefined) return;
+
+                    // Create a new object reference for Alpine reactivity
+                    this.userAnswers = {
+                        ...this.userAnswers,
+                        [qId]: optionIndex
+                    };
+                    this.saveProgress();
+                    this.renderKaTeX();
+                },
+
+                goToQuestion(index) {
+                    if (index >= 0 && index < this.questions.length) {
+                        this.currentIndex = index;
+                        this.saveProgress();
+                        this.renderKaTeX();
+                    }
+                },
+
+                prevQuestion() {
+                    if (this.currentIndex > 0) {
+                        this.goToQuestion(this.currentIndex - 1);
+                    }
+                },
+
+                nextQuestion() {
+                    if (this.currentIndex < this.questions.length - 1) {
+                        this.goToQuestion(this.currentIndex + 1);
+                    }
+                },
+
+                jumpToUnanswered() {
+                    const idx = this.questions.findIndex(q => this.userAnswers[q.id] === undefined);
+                    if (idx !== -1) {
+                        this.goToQuestion(idx);
+                    }
+                },
+
+                resetAllProgress() {
+                    this.userAnswers = {};
+                    this.currentIndex = 0;
+                    this.confirmResetModal = false;
+                    this.saveProgress();
+                    this.renderKaTeX();
+                },
+
+                getGradeMessage() {
+                    const score = Math.round((this.correctCount / 40) * 100);
+                    if (score >= 90) return 'Luar biasa! Kamu sudah sangat menguasai Faktorisasi Kuadratik!';
+                    if (score >= 75) return 'Bagus sekali! Pemahamanmu sudah kuat, terus berlatih ya!';
+                    if (score >= 60) return 'Cukup baik! Coba tinjau kembali soal-soal yang masih salah.';
+                    return 'Tetap semangat! Pelajari pembahasan di setiap nomor untuk meningkatkan skormu.';
+                },
+
+                renderKaTeX() {
+                    this.$nextTick(() => {
+                        if (window.renderMathInElement) {
+                            window.renderMathInElement(document.getElementById('katex-container') || document.body, {
+                                delimiters: [
+                                    {left: '$$', right: '$$', display: true},
+                                    {left: '\\(', right: '\\)', display: false}
+                                ],
+                                throwOnError: false
+                            });
+                        }
+                    });
+                }
+            }
+        }
+    </script>
+</body>
+</html>
